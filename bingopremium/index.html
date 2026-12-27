@@ -1,32 +1,249 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Bingo Premium · PremiumLott</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../assets/css/main.css"></head><body data-game-name="Bingo Premium"><div class="page-wrapper">
-<div class="demo-banner" data-demo-banner></div>
-<header data-site-header></header>
-<main class="main"><section class="section"><div class="empty-state">
-  <span class="game-icon" style="width:72px;height:72px"><img src="../assets/img/logos/Logo Bingo Premium.png" alt=""></span>
-  <span class="pill">Próximamente</span>
-  <h1 class="title">Bingo Premium</h1>
-  <p class="muted" style="max-width:460px">Cartillas, rondas en vivo y premios instantáneos. Estamos preparando esta experiencia — vuelve pronto.</p>
-  <div class="section-actions">
-    <button class="btn btn-primary" type="button" data-notify-btn>Avísame cuando esté listo</button>
-    <a class="btn btn-outline" href="../premiumgol/jugar.html">Jugar PremiumGol mientras tanto</a>
-  </div>
-</div></section></main>
-<footer data-site-footer></footer>
-</div>
-<script src="../assets/js/core/store.js"></script>
-<script src="../assets/js/core/settlement.js"></script>
-<script src="../assets/js/core/formatters.js"></script>
-<script src="../assets/js/core/router-utils.js"></script>
-<script src="../assets/js/core/ui.js"></script>
-<script src="../assets/js/core/layout.js"></script>
-<script src="../assets/js/services/mock-api.js"></script>
-<script src="../assets/js/services/api-client.js"></script>
-<script src="../assets/js/services/auth-service.js"></script>
-<script src="../assets/js/services/wallet-service.js"></script>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10100e">
+  <meta name="description" content="Genera tu cartilla de Bingo Premium y marca tus números desde el celular.">
+  <title>Bingo Premium | PremiumLott</title>
+  <style>
+    :root { color-scheme: dark; --bg:#10100e; --surface:#1a1916; --line:#393326; --text:#fff8e7; --muted:#bdb5a4; --amber:#ffb700; --yellow:#ffdb63; --dark:#1a1200; --radius:20px; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none!important; }
+    body { min-width:280px; min-height:100vh; min-height:100dvh; margin:0; background:radial-gradient(ellipse at 50% 0%,#3c2a0a 0%,#16140f 34%,var(--bg) 69%); color:var(--text); font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; -webkit-tap-highlight-color:transparent; }
+    button,a { touch-action:manipulation; }
+    button { font:inherit; cursor:pointer; }
+    button:focus-visible,a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    button:disabled { cursor:default; }
+    .app { width:min(100%,520px); margin:0 auto; padding:max(14px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom)); }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 0 16px; }
+    .brand { display:inline-flex; align-items:center; gap:9px; color:var(--text); text-decoration:none; font-size:17px; font-weight:850; letter-spacing:-.6px; }
+    .brand strong { color:var(--yellow); }
+    .brand-icon { display:grid; place-items:center; height:34px; width:34px; border-radius:50%; background:linear-gradient(145deg,#ffe68d,#d78900); color:#241500; box-shadow:0 2px 0 #8c5900,inset 0 0 0 3px #ffffff30; font-weight:950; font-size:19px; }
+    .home-link { color:var(--muted); text-decoration:none; font-size:13px; font-weight:650; padding:9px 2px 9px 9px; white-space:nowrap; }
+    .home-link:hover { color:var(--yellow); }
+    .intro { margin:6px 0 18px; text-align:center; }
+    h1 { font-size:clamp(28px,8vw,41px); font-weight:900; letter-spacing:-1.6px; line-height:1.08; margin:0 0 8px; }
+    h1 span { color:var(--yellow); }
+    .sub { margin:0 auto; color:var(--muted); font-size:14px; line-height:1.5; max-width:34ch; }
+    .panel { background:linear-gradient(150deg,#201d16,#171613); border:1px solid #544123; border-radius:var(--radius); padding:15px; box-shadow:0 17px 54px #0007; }
+    .panel-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; }
+    .panel-title { font-size:14px; font-weight:800; color:#f8ecd2; }
+    .pill { display:inline-flex; align-items:center; gap:6px; border:1px solid #69521e; border-radius:100px; background:#31230d; color:#ffdb76; font-size:11px; font-weight:750; padding:6px 9px; white-space:nowrap; }
+    .pill::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--amber); }
+    .pill.active { border-color:#716d45; background:#34351b; color:#fff1a0; }
+    .board { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; background:#090907; padding:8px; border:1px solid #504023; border-radius:15px; }
+    .letter { min-width:0; text-align:center; padding:5px 0 7px; color:var(--yellow); font-size:clamp(20px,6.8vw,34px); font-weight:950; line-height:1; letter-spacing:-.7px; }
+    .cell { position:relative; display:grid; place-items:center; width:100%; min-width:0; aspect-ratio:1; border:1px solid #e2bd69; border-radius:11px; background:linear-gradient(160deg,#fff8de,#f1dfb0); box-shadow:inset 0 -2px 0 #b89552; color:#1e170b; font-size:clamp(20px,7.4vw,39px); font-weight:900; font-variant-numeric:tabular-nums; line-height:1; user-select:none; transition:background .13s,transform .12s,box-shadow .13s; padding:0; }
+    .cell:not(:disabled):active { transform:scale(.94); }
+    .cell:not(:disabled):hover { border-color:#fff6bf; }
+    .cell.marked { color:#160e00; background:linear-gradient(145deg,#ffdb56,#ffa800); border-color:#ffe184; box-shadow:inset 0 -3px 0 #be7300,0 0 12px #ffb70028; }
+    .cell.marked:not(.free)::after { content:"✓"; position:absolute; top:4px; right:5px; width:17px; height:17px; display:grid; place-items:center; border-radius:100%; background:#241800; color:#ffe485; font-size:11px; font-weight:900; }
+    .cell.free { display:flex; flex-direction:column; justify-content:center; gap:3px; background:linear-gradient(145deg,#4b3a12,#2a210d); border-color:#c59025; color:#ffda75; box-shadow:none; }
+    .free .star { font-size:clamp(18px,6vw,29px); }
+    .free .free-label { font-size:clamp(9px,2.7vw,13px); letter-spacing:.5px; font-weight:900; }
+    .cell.placeholder { background:#2e2a20; border-color:#453a27; box-shadow:none; color:#82704c; }
+    .cell.placeholder::before { content:""; width:29%; height:29%; border-radius:50%; background:#6e6043; opacity:.5; }
+    .progress { margin:14px 0 2px; }
+    .progress-top { display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); gap:8px; margin-bottom:7px; }
+    .progress-top strong { color:var(--yellow); font-variant-numeric:tabular-nums; font-size:15px; }
+    progress { display:block; width:100%; height:7px; border:0; background:#3b3221; border-radius:99px; overflow:hidden; appearance:none; }
+    progress::-webkit-progress-bar { background:#3b3221; border-radius:99px; }
+    progress::-webkit-progress-value { background:linear-gradient(90deg,#e39a00,#ffdb59); border-radius:99px; }
+    progress::-moz-progress-bar { background:linear-gradient(90deg,#e39a00,#ffdb59); border-radius:99px; }
+    .hint { font-size:12px; text-align:center; color:var(--muted); line-height:1.45; margin:12px 0 0; min-height:18px; }
+    .actions { display:grid; gap:9px; margin-top:15px; }
+    .btn { display:flex; align-items:center; justify-content:center; gap:8px; min-height:51px; width:100%; border-radius:13px; padding:12px 13px; font-size:15px; font-weight:850; text-align:center; transition:transform .12s,filter .12s; }
+    .btn:active { transform:scale(.985); }
+    .btn.primary { background:linear-gradient(115deg,#ffdc71,#ffac00); border:1px solid #ffdf83; color:#1c1304; box-shadow:0 5px 17px #e9a10028,inset 0 -2px 0 #c47a0029; }
+    .btn.primary:hover { filter:brightness(1.07); }
+    .btn.secondary { background:#282319; border:1px solid #705621; color:#ffdc7b; }
+    .btn.secondary:hover { background:#332a17; }
+    .btn.reset { background:transparent; border:1px solid #5b4a29; color:#f5d58b; }
+    .btn.reset:hover { background:#2e281b; }
+    .symbol { font-size:19px; line-height:1; }
+    .note { color:#a9a08c; font-size:11px; line-height:1.45; text-align:center; margin:15px 2px 0; }
+    dialog { width:min(calc(100% - 32px),420px); max-height:calc(100dvh - 32px); overflow:auto; background:linear-gradient(150deg,#272117,#181611); color:var(--text); border:1px solid #8b672b; border-radius:20px; padding:22px; box-shadow:0 20px 80px #000c; }
+    dialog::backdrop { background:#000b; backdrop-filter:blur(5px); }
+    .modal-icon { display:grid; place-items:center; height:44px; width:44px; border-radius:14px; background:#46300b; color:var(--yellow); margin-bottom:13px; font-size:26px; font-weight:800; }
+    dialog h2 { font-size:22px; line-height:1.15; margin:0 0 9px; letter-spacing:-.6px; }
+    dialog p { color:var(--muted); font-size:14px; line-height:1.55; margin:0 0 18px; }
+    .dialog-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    @media (max-width:350px) { .app { padding-left:10px; padding-right:10px; } .panel { padding:10px; } .board { padding:6px; gap:4px; } .cell { border-radius:8px; } .cell.marked:not(.free)::after { top:2px; right:3px; width:13px; height:13px; font-size:9px; } }
+    @media (min-width:700px) { .app { padding-top:24px; } .intro { margin:12px 0 20px; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <a class="brand" href="../index.html" aria-label="PremiumLott, inicio"><span class="brand-icon" aria-hidden="true">P</span><span>Premium<strong>Lott</strong></span></a>
+      <a class="home-link" href="../index.html">Inicio <span aria-hidden="true">›</span></a>
+    </header>
+    <section class="intro" aria-labelledby="page-title">
+      <h1 id="page-title">Bingo <span>Premium</span></h1>
+      <p id="intro-text" class="sub">Genera tu cartilla y elige la que prefieras para empezar a marcar.</p>
+    </section>
+    <section class="panel" aria-label="Cartilla de bingo">
+      <div class="panel-head"><span class="panel-title" id="card-title">Tu cartilla</span><span id="state-pill" class="pill" role="status">Sin generar</span></div>
+      <div id="board" class="board" aria-label="Cartilla BINGO de cinco columnas"></div>
+      <div id="progress-block" class="progress" hidden>
+        <div class="progress-top"><span>Números marcados</span><strong id="count" aria-live="polite">0 / 24</strong></div>
+        <progress id="progress" aria-label="Números marcados" max="24" value="0"></progress>
+      </div>
+      <p id="hint" class="hint" aria-live="polite">75 números · Centro libre</p>
+    </section>
+    <div class="actions">
+      <button id="generate" type="button" class="btn primary"><span class="symbol" aria-hidden="true">↻</span> <span id="generate-label">Generar cartilla</span></button>
+      <button id="select" type="button" class="btn primary" hidden><span aria-hidden="true">✓</span> Seleccionar cartilla</button>
+      <button id="reset" type="button" class="btn reset" hidden><span class="symbol" aria-hidden="true">↺</span> Reset · Nueva cartilla</button>
+    </div>
+    <p id="note" class="note">Cartilla digital de uso manual. No registra apuestas ni valida premios.</p>
+  </main>
+  <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+    <div class="modal-icon" aria-hidden="true">↺</div>
+    <h2 id="reset-title">¿Reiniciar cartilla?</h2>
+    <p id="reset-description">Se borrarán todos los números marcados y se generará una cartilla nueva. No podrás recuperar la anterior.</p>
+    <div class="dialog-actions">
+      <button id="cancel" type="button" class="btn secondary" autofocus>Cancelar</button>
+      <button id="continue" type="button" class="btn primary">Continuar</button>
+    </div>
+  </dialog>
+  <script>
+    (() => {
+      'use strict';
+      const KEY = 'premiumlott_bingo_card_v1';
+      const LETTERS = 'BINGO';
+      const CENTER = 12;
+      const $ = id => document.getElementById(id);
+      const board = $('board'), dialog = $('reset-dialog');
+      const empty = () => ({card:null, selected:false, marks:[]});
+      let state = empty();
+      let storageOK = true;
 
-<script src="../assets/js/services/premiumgol-service.js"></script>
-<script src="../assets/js/services/admin-service.js"></script>
-<script src="../assets/js/app.js"></script>
-<script src="../assets/js/i18n.js"></script>
-<script src="../assets/js/pages/coming-soon.js"></script>
-</body></html>
+      function load() {
+        try {
+          const raw = localStorage.getItem(KEY);
+          if (!raw) return empty();
+          const s = JSON.parse(raw);
+          if (!s || !Array.isArray(s.card) || s.card.length !== 25 || s.card[CENTER] !== null) return empty();
+          const used = new Set();
+          for (let i = 0; i < 25; i++) {
+            if (i === CENTER) continue;
+            const n = s.card[i], col = i % 5;
+            if (!Number.isInteger(n) || n < col * 15 + 1 || n > (col + 1) * 15 || used.has(n)) return empty();
+            used.add(n);
+          }
+          const selected = s.selected === true;
+          const marks = selected && Array.isArray(s.marks) ? [...new Set(s.marks.filter(n => used.has(n)))] : [];
+          return {card:s.card, selected, marks};
+        } catch { return empty(); }
+      }
+      function save() {
+        try { localStorage.setItem(KEY, JSON.stringify(state)); }
+        catch { storageOK = false; }
+        $('note').textContent = storageOK ? 'Cartilla digital de uso manual. No registra apuestas ni valida premios.' : 'No se puede guardar en este navegador. Si recargas, perderás tu cartilla.';
+      }
+      function randomBelow(max) {
+        if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
+          const n = new Uint32Array(1), limit = Math.floor(4294967296 / max) * max;
+          do { globalThis.crypto.getRandomValues(n); } while (n[0] >= limit);
+          return n[0] % max;
+        }
+        return Math.floor(Math.random() * max);
+      }
+      function makeCard() {
+        const card = Array(25).fill(null);
+        for (let col = 0; col < 5; col++) {
+          const pool = Array.from({length:15}, (_, i) => col * 15 + i + 1);
+          for (let row = 0; row < 5; row++) {
+            const index = row * 5 + col;
+            if (index === CENTER) continue;
+            card[index] = pool.splice(randomBelow(pool.length), 1)[0];
+          }
+        }
+        return card;
+      }
+      function generate() {
+        if (state.selected) return;
+        const previous = state.card;
+        let card;
+        do { card = makeCard(); } while (previous && card.every((n,i) => n === previous[i]));
+        state = {card, selected:false, marks:[]};
+        save(); render();
+      }
+      function syncMarks() {
+        const marks = new Set(state.marks);
+        board.querySelectorAll('button[data-number]').forEach(cell => {
+          const marked = marks.has(Number(cell.dataset.number));
+          cell.classList.toggle('marked', marked);
+          cell.setAttribute('aria-pressed', String(marked));
+        });
+        $('count').textContent = state.marks.length + ' / 24';
+        $('progress').value = state.marks.length;
+      }
+      function render() {
+        const hasCard = Boolean(state.card), selected = state.selected;
+        board.replaceChildren();
+        for (const letter of LETTERS) {
+          const el = document.createElement('div');
+          el.className = 'letter'; el.textContent = letter; board.append(el);
+        }
+        for (let i = 0; i < 25; i++) {
+          const el = document.createElement(i === CENTER || !hasCard ? 'div' : 'button');
+          el.className = 'cell';
+          if (i === CENTER) {
+            el.classList.add('free');
+            el.innerHTML = '<span class="star" aria-hidden="true">★</span><span class="free-label">LIBRE</span>';
+            el.setAttribute('aria-label','Casilla central libre');
+          } else if (!hasCard) {
+            el.classList.add('placeholder'); el.setAttribute('aria-hidden','true');
+          } else {
+            const n = state.card[i];
+            el.type = 'button'; el.textContent = n; el.dataset.number = n;
+            el.setAttribute('aria-label', LETTERS[i % 5] + ' ' + n);
+            el.setAttribute('aria-pressed','false');
+            el.disabled = !selected;
+          }
+          board.append(el);
+        }
+        $('state-pill').textContent = selected ? 'Cartilla elegida' : hasCard ? 'Vista previa' : 'Sin generar';
+        $('state-pill').classList.toggle('active', selected);
+        $('generate').hidden = selected;
+        $('generate').className = 'btn ' + (hasCard ? 'secondary' : 'primary');
+        $('generate-label').textContent = hasCard ? 'Generar otra cartilla' : 'Generar cartilla';
+        $('select').hidden = !hasCard || selected;
+        $('reset').hidden = !selected;
+        $('progress-block').hidden = !selected;
+        $('intro-text').textContent = selected ? 'Tu cartilla está lista. Marca los números que vayan saliendo.' : 'Genera tu cartilla y elige la que prefieras para empezar a marcar.';
+        $('hint').textContent = selected ? 'Toca un número para marcarlo o desmarcarlo.' : hasCard ? 'Puedes generar otra o seleccionar esta cartilla.' : '75 números · Centro libre';
+        syncMarks();
+      }
+      $('generate').addEventListener('click',generate);
+      $('select').addEventListener('click',() => {
+        if (!state.card || state.selected) return;
+        state.selected = true; save(); render();
+        board.querySelector('button[data-number]')?.focus({preventScroll:true});
+      });
+      board.addEventListener('click', event => {
+        const cell = event.target.closest('button[data-number]');
+        if (!cell || !state.selected || cell.disabled) return;
+        const n = Number(cell.dataset.number);
+        if (!state.card.includes(n)) return;
+        state.marks = state.marks.includes(n) ? state.marks.filter(value => value !== n) : [...state.marks,n];
+        save(); syncMarks();
+      });
+      $('reset').addEventListener('click',() => { if (state.selected && !dialog.open) dialog.showModal(); });
+      $('cancel').addEventListener('click',() => dialog.close());
+      $('continue').addEventListener('click',() => {
+        if (!dialog.open || !state.selected) return;
+        dialog.close();
+        state.selected = false; generate();
+        $('select').focus({preventScroll:true});
+      });
+      state = load();
+      render();
+    })();
+  </script>
+</body>
+</html>
