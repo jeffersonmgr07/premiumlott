@@ -70,6 +70,8 @@
     .btn.reset { background:transparent; border:1px solid #5b4a29; color:#f5d58b; }
     .btn.reset:hover { background:#2e281b; }
     .symbol { font-size:19px; line-height:1; }
+    .save-status { color:#e7c66d; font-size:12px; text-align:center; margin:13px 2px 0; font-weight:650; }
+    .save-status.warning { color:#ffbd7c; }
     .note { color:#a9a08c; font-size:11px; line-height:1.45; text-align:center; margin:15px 2px 0; }
     dialog { width:min(calc(100% - 32px),420px); max-height:calc(100dvh - 32px); overflow:auto; background:linear-gradient(150deg,#272117,#181611); color:var(--text); border:1px solid #8b672b; border-radius:20px; padding:22px; box-shadow:0 20px 80px #000c; }
     dialog::backdrop { background:#000b; backdrop-filter:blur(5px); }
@@ -106,12 +108,13 @@
       <button id="select" type="button" class="btn primary" hidden><span aria-hidden="true">✓</span> Seleccionar cartilla</button>
       <button id="reset" type="button" class="btn reset" hidden><span class="symbol" aria-hidden="true">↺</span> Reset · Nueva cartilla</button>
     </div>
+    <p id="save-status" class="save-status" role="status" hidden></p>
     <p id="note" class="note">Cartilla digital de uso manual. No registra apuestas ni valida premios.</p>
   </main>
   <dialog id="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
     <div class="modal-icon" aria-hidden="true">↺</div>
     <h2 id="reset-title">¿Reiniciar cartilla?</h2>
-    <p id="reset-description">Se borrarán todos los números marcados y se generará una cartilla nueva. No podrás recuperar la anterior.</p>
+    <p id="reset-description">Se borrarán todos los números marcados y la cartilla actual se reemplazará por una nueva.</p>
     <div class="dialog-actions">
       <button id="cancel" type="button" class="btn secondary" autofocus>Cancelar</button>
       <button id="continue" type="button" class="btn primary">Continuar</button>
@@ -127,30 +130,91 @@
       const board = $('board'), dialog = $('reset-dialog');
       const empty = () => ({card:null, selected:false, marks:[]});
       let state = empty();
-      let storageOK = true;
+      const HASH_PREFIX = '#bingo=';
+      const HISTORY_KEY = 'premiumlottBingo';
 
-      function load() {
-        try {
-          const raw = localStorage.getItem(KEY);
-          if (!raw) return empty();
-          const s = JSON.parse(raw);
-          if (!s || !Array.isArray(s.card) || s.card.length !== 25 || s.card[CENTER] !== null) return empty();
-          const used = new Set();
-          for (let i = 0; i < 25; i++) {
-            if (i === CENTER) continue;
-            const n = s.card[i], col = i % 5;
-            if (!Number.isInteger(n) || n < col * 15 + 1 || n > (col + 1) * 15 || used.has(n)) return empty();
-            used.add(n);
-          }
-          const selected = s.selected === true;
-          const marks = selected && Array.isArray(s.marks) ? [...new Set(s.marks.filter(n => used.has(n)))] : [];
-          return {card:s.card, selected, marks};
-        } catch { return empty(); }
+      // Validate every recovery source, including old saved cards.
+      function validate(s) {
+        if (!s || !Array.isArray(s.card) || s.card.length !== 25 || s.card[CENTER] !== null) return null;
+        const used = new Set();
+        for (let i = 0; i < 25; i++) {
+          if (i === CENTER) continue;
+          const n = s.card[i], col = i % 5;
+          if (!Number.isInteger(n) || n < col * 15 + 1 || n > (col + 1) * 15 || used.has(n)) return null;
+          used.add(n);
+        }
+        const selected = s.selected === true;
+        const marks = selected && Array.isArray(s.marks) ? [...new Set(s.marks.filter(n => used.has(n)))] : [];
+        const updatedAt = Number.isSafeInteger(s.updatedAt) && s.updatedAt >= 0 ? s.updatedAt : 0;
+        return {card:s.card.slice(), selected, marks, updatedAt};
       }
-      function save() {
-        try { localStorage.setItem(KEY, JSON.stringify(state)); }
-        catch { storageOK = false; }
-        $('note').textContent = storageOK ? 'Cartilla digital de uso manual. No registra apuestas ni valida premios.' : 'No se puede guardar en este navegador. Si recargas, perderás tu cartilla.';
+      function parse(raw) {
+        try { return validate(JSON.parse(raw)); }
+        catch { return null; }
+      }
+      function readStore(name) {
+        try { return parse(window[name].getItem(KEY)); }
+        catch { return null; }
+      }
+      function readLink() {
+        try {
+          const hash = location.hash;
+          return hash.startsWith(HASH_PREFIX) ? parse(decodeURIComponent(hash.slice(HASH_PREFIX.length))) : null;
+        } catch { return null; }
+      }
+      function readHistory() {
+        try { return validate(history.state?.[HISTORY_KEY]); }
+        catch { return null; }
+      }
+      function load() {
+        // The current tab's recovery link takes priority on reload. A fresh
+        // visit to the original link can recover the latest saved device state.
+        const linked = readLink();
+        if (linked) return linked;
+        const recovered = [readHistory(), readStore('localStorage'), readStore('sessionStorage')]
+          .filter(Boolean).sort((a,b) => b.updatedAt - a.updatedAt);
+        return recovered[0] || empty();
+      }
+      function writeStore(name, raw) {
+        try {
+          const store = window[name];
+          store.setItem(KEY, raw);
+          return store.getItem(KEY) === raw;
+        } catch { return false; }
+      }
+      function writeLink(raw) {
+        const fragment = HASH_PREFIX + encodeURIComponent(raw);
+        try {
+          // replaceState preserves the current page and avoids a history
+          // entry per number marked. The fragment is not sent to the server.
+          const prior = history.state;
+          const backup = {...(prior && typeof prior === 'object' ? prior : {}), [HISTORY_KEY]:state};
+          history.replaceState(backup, '', location.pathname + location.search + fragment);
+          return location.hash === fragment;
+        } catch {
+          // Some mobile/in-app browsers limit history API calls.
+          try {
+            if (location.hash !== fragment) location.replace(fragment);
+            return location.hash === fragment;
+          } catch { return false; }
+        }
+      }
+      function save(touch = true) {
+        if (!state.card) return;
+        if (touch || !state.updatedAt) state.updatedAt = Math.max(Date.now(), (state.updatedAt || 0) + 1);
+        const raw = JSON.stringify(state);
+        const localOK = writeStore('localStorage', raw);
+        const sessionOK = writeStore('sessionStorage', raw);
+        const linkOK = writeLink(raw);
+        const saved = $('save-status');
+        if (localOK || sessionOK || linkOK) {
+          saved.textContent = localOK ? '✓ Cartilla guardada automáticamente' : linkOK ? '✓ Cartilla respaldada en este enlace' : '✓ Cartilla guardada para esta sesión';
+          saved.classList.remove('warning');
+        } else {
+          saved.textContent = 'No se pudo guardar. Mantén esta pestaña abierta.';
+          saved.classList.add('warning');
+        }
+        saved.hidden = false;
       }
       function randomBelow(max) {
         if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === 'function') {
@@ -252,6 +316,7 @@
         $('select').focus({preventScroll:true});
       });
       state = load();
+      if (state.card) save(false);
       render();
     })();
   </script>
